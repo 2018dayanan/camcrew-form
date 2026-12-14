@@ -1,36 +1,349 @@
-This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-app`](https://nextjs.org/docs/app/api-reference/cli/create-next-app).
+# Cam Crew Manager
 
-## Getting Started
+A small hiring database for a camera crew company. Camera operators apply on a
+public form. Admins review the applications in a protected panel.
 
-First, run the development server:
+Built with Next.js 16 (App Router), TypeScript, MongoDB/Mongoose, Tailwind CSS,
+Zod and JWT cookies.
+
+---
+
+## Features
+
+**Public form (`/`)**
+
+- All applicant fields, responsive and mobile first.
+- Client validation with react-hook-form + Zod. The same rules run again on the server.
+- Consent checkbox (required), honeypot field for bots.
+- Friendly duplicate email error, success screen, rate limit and 429 handling.
+
+**Admin area**
+
+- `/admin/login` with generic errors, account lock after 5 failures, and a
+  redirect when a session already exists.
+- `/admin/dashboard` with totals, new-this-week, specialty split, top 5 cities
+  and status counts.
+- `/admin/dashboard/users`: search, filters, server pagination, create, edit,
+  view, delete, quick status change, admin notes, bulk delete, CSV download.
+- `/admin/dashboard/admins`: superadmin-only create/delete for admins.
+- Dark/light theme toggle, toasts, skeleton loaders, empty states.
+
+**Security and data**
+
+- JWT in an httpOnly, SameSite=strict cookie; verified in `src/proxy.ts` and again
+  in each API route (with a fresh database lookup).
+- MongoDB TTL rate limits (in-memory fallback if the database is down).
+- bcrypt with a server-side pepper (`HASH_SECRET`).
+- Zod validation, HTML stripping, Mongo operator stripping, escaped search regex.
+- Origin check on mutating requests, CSP and other security headers, body size cap.
+- Audit log for admin create/update/delete/export/login actions.
+
+---
+
+## Requirements
+
+- Node.js 20.9 or newer (Next.js 16 minimum).
+- MongoDB 6 or newer, local or MongoDB Atlas.
+
+This project was built with Next.js 16.5.1, React 19 and Tailwind CSS 4.
+
+---
+
+## Setup
+
+### 1. Install
+
+```bash
+npm install
+```
+
+### 2. Start MongoDB
+
+Local install (macOS with Homebrew):
+
+```bash
+brew tap mongodb/brew
+brew install mongodb-community
+brew services start mongodb-community
+```
+
+Or run `mongod` directly:
+
+```bash
+mongod --dbpath ./data/db
+```
+
+MongoDB Atlas: create a free cluster, add a database user, allow your IP, and
+copy the connection string. Use it as `MONGODB_URI`:
+
+```text
+mongodb+srv://USER:PASSWORD@cluster0.xxxxx.mongodb.net/cam-crew?retryWrites=true&w=majority
+```
+
+### 3. Environment
+
+```bash
+cp .env.example .env.local
+```
+
+Fill these values. Generate secrets with:
+
+```bash
+openssl rand -base64 48
+```
+
+| Variable | Meaning |
+| --- | --- |
+| `MONGODB_URI` | Mongo connection string |
+| `JWT_SECRET` | JWT signing key, 32+ characters |
+| `JWT_EXPIRES_IN` | Token lifetime, e.g. `1d` |
+| `HASH_SECRET` | Pepper added before bcrypt |
+| `BCRYPT_SALT_ROUNDS` | bcrypt cost, 12 is a good default |
+| `NEXT_PUBLIC_APP_URL` | Public URL of the app |
+| `ALLOWED_ORIGINS` | Comma separated allowed origins |
+| `COOKIE_NAME` | Admin cookie name |
+| `RATE_LIMIT_FORM_*` | Public form window and limit |
+| `RATE_LIMIT_LOGIN_*` | Login window and limit |
+| `RATE_LIMIT_API_*` | Other admin API limits |
+| `LOGIN_MAX_ATTEMPTS`, `LOGIN_LOCK_MINUTES` | Account lock policy |
+| `SEED_ADMIN_*` | First superadmin values |
+
+`.env.local` is git-ignored. `.env.example` is committed.
+
+### 4. Seed the first superadmin
+
+```bash
+npm run seed:admin
+```
+
+The script reads `.env.local`, creates the admin from `SEED_ADMIN_*`, and does
+nothing if that email already exists.
+
+### 5. Run
 
 ```bash
 npm run dev
-# or
-yarn dev
-# or
-pnpm dev
-# or
-bun dev
 ```
 
-Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.
+Open <http://localhost:3000> for the form and
+<http://localhost:3000/admin/login> for the panel.
 
-You can start editing the page by modifying `app/page.tsx`. The page auto-updates as you edit the file.
+```bash
+npm install
+npm run seed:admin
+npm run dev
+```
 
-This project uses [`next/font`](https://nextjs.org/docs/app/building-your-application/optimizing/fonts) to automatically optimize and load [Geist](https://vercel.com/font), a new font family for Vercel.
+These three commands are the full first run.
 
-## Learn More
+---
 
-To learn more about Next.js, take a look at the following resources:
+## Scripts
 
-- [Next.js Documentation](https://nextjs.org/docs) - learn about Next.js features and API.
-- [Learn Next.js](https://nextjs.org/learn) - an interactive Next.js tutorial.
+| Command | What it does |
+| --- | --- |
+| `npm run dev` | Development server |
+| `npm run build` | Production build |
+| `npm run start` | Start the production build |
+| `npm run lint` | ESLint |
+| `npm run typecheck` | TypeScript check |
+| `npm run seed:admin` | Create the first superadmin |
 
-You can check out [the Next.js GitHub repository](https://github.com/vercel/next.js) - your feedback and contributions are welcome!
+---
 
-## Deploy on Vercel
+## Project structure
 
-The easiest way to deploy your Next.js app is to use the [Vercel Platform](https://vercel.com/new?utm_medium=default-template&filter=next.js&utm_source=create-next-app&utm_campaign=create-next-app-readme) from the creators of Next.js.
+```text
+cam-crew-manager/
+├── next.config.ts            # Security headers, CSP, Tailwind loader
+├── package.json
+├── tsconfig.json
+├── .env.example
+├── public/
+│   └── theme.js              # Blocking theme script (no flash)
+├── scripts/
+│   └── seed-admin.ts
+└── src/
+    ├── proxy.ts              # Next.js 16 proxy (was middleware.ts)
+    ├── app/
+    │   ├── layout.tsx
+    │   ├── page.tsx                 # Public form page
+    │   ├── globals.css
+    │   ├── admin/
+    │   │   ├── login/page.tsx
+    │   │   └── dashboard/
+    │   │       ├── layout.tsx
+    │   │       ├── page.tsx         # Stats
+    │   │       ├── users/page.tsx
+    │   │       └── admins/page.tsx
+    │   └── api/
+    │       ├── users/route.ts              # POST public, GET admin
+    │       ├── users/[id]/route.ts          # GET/PUT/DELETE
+    │       ├── users/bulk-delete/route.ts
+    │       ├── users/export/route.ts        # CSV
+    │       ├── admin/login/route.ts
+    │       ├── admin/logout/route.ts
+    │       ├── admin/me/route.ts
+    │       ├── admins/route.ts              # superadmin only
+    │       └── stats/route.ts
+    ├── components/
+    │   ├── AdminShell.tsx
+    │   ├── AdminsManager.tsx
+    │   ├── Modal.tsx
+    │   ├── Providers.tsx
+    │   ├── PublicForm.tsx
+    │   ├── ThemeToggle.tsx
+    │   ├── UserForm.tsx
+    │   ├── UsersManager.tsx
+    │   └── ui.ts
+    ├── lib/
+    │   ├── api.ts        # JSON, body cap, CSRF, errors
+    │   ├── audit.ts
+    │   ├── auth.ts       # bcrypt, cookies, admin lookup
+    │   ├── constants.ts  # Enums shared with the client
+    │   ├── csv.ts
+    │   ├── db.ts         # Cached Mongoose connection
+    │   ├── env.ts
+    │   ├── guard.ts      # Admin API guard
+    │   ├── jwt.ts        # jose only (safe for proxy)
+    │   ├── rateLimit.ts
+    │   ├── sanitize.ts
+    │   ├── serialize.ts
+    │   ├── types.ts
+    │   ├── usersQuery.ts
+    │   └── validators.ts
+    └── models/
+        ├── Admin.ts
+        ├── AuditLog.ts
+        ├── RateLimit.ts
+        └── User.ts
+```
 
-Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/building-your-application/deploying) for more details.
+### Next.js 16 notes
+
+- **`src/proxy.ts` replaces `src/middleware.ts`.** Next.js 16 deprecated the
+  `middleware` file convention. Run `npx @next/codemod@canary middleware-to-proxy .`
+  if you move this project to an older layout.
+- **Cache Components is on** (`cacheComponents: true`). Route segment config such
+  as `export const runtime` is not allowed. Route handlers that read cookies or
+  headers render on demand and rethrow Next.js prerender bailouts.
+- Request APIs (`cookies()`, `headers()`, `params`) are async.
+
+---
+
+## API
+
+| Method | Route | Access |
+| --- | --- | --- |
+| `POST` | `/api/users` | Public (5 per 15 min per IP). Admins may also create, with status and notes |
+| `GET` | `/api/users` | Admin. `page`, `limit`, `search`, `city`, `gender`, `specialty`, `status` |
+| `GET` | `/api/users/[id]` | Admin |
+| `PUT` | `/api/users/[id]` | Admin |
+| `DELETE` | `/api/users/[id]` | Admin |
+| `POST` | `/api/users/bulk-delete` | Admin, body `{ ids: string[] }` |
+| `GET` | `/api/users/export` | Admin, same filters, returns CSV |
+| `POST` | `/api/admin/login` | Public (5 per 15 min per IP) |
+| `POST` | `/api/admin/logout` | Public (clears the cookie) |
+| `GET` | `/api/admin/me` | Admin |
+| `GET`/`POST`/`DELETE` | `/api/admins` | Superadmin only |
+| `GET` | `/api/stats` | Admin |
+
+All admin responses use `Cache-Control: no-store`. Errors return
+`{ error: string }`; validation errors add `{ fields: { field: message } }`.
+
+### CSV export
+
+- File name: `users-YYYY-MM-DD.csv` (UTC date).
+- UTF-8 BOM so Excel opens it correctly.
+- Proper quoting of `"`, commas and newlines.
+- Values starting with `=`, `+`, `-`, `@`, tab or carriage return get a `'`
+  prefix to block CSV formula injection.
+- Exports the current filters, or all users when no filters are set.
+
+---
+
+## Security checklist
+
+Implemented in the code:
+
+- [x] Rate limits: form 5/15 min, login 5/15 min, other admin APIs 100/min.
+  Counters live in MongoDB with a TTL index; memory fallback for dev.
+- [x] HTTP 429 with `Retry-After`.
+- [x] IP from `x-forwarded-for` (first value), validated and capped.
+- [x] JWT in httpOnly, secure-in-production, SameSite=strict cookie.
+- [x] Proxy protects `/admin/dashboard/*` and admin APIs, verifies with `jose`.
+- [x] API guard verifies the token again and reloads the admin from MongoDB.
+- [x] bcrypt with `HASH_SECRET` pepper and configurable cost.
+- [x] Generic `Invalid credentials` message and a dummy hash to level timing.
+- [x] Account lock for 15 minutes after 5 failures (configurable).
+- [x] Zod on the client and the server; only validated objects reach Mongoose.
+- [x] `$` and `.` keys stripped; strings trimmed and HTML tags removed.
+- [x] Search regex escaped.
+- [x] Origin check on every POST/PUT/PATCH/DELETE.
+- [x] CSP, `X-Frame-Options: DENY`, `nosniff`, `Referrer-Policy`,
+  `Permissions-Policy`, HSTS in production, `poweredByHeader: false`.
+- [x] JSON body cap (32 KB) and generic 500s in production.
+- [x] `hashpass` excluded from queries by default (`select: false`) and from JSON.
+- [x] Audit log for admin login, create, update, delete and export.
+
+Steps you must take before production:
+
+- [ ] Set long random `JWT_SECRET` and `HASH_SECRET` (48+ bytes each).
+- [ ] Change `SEED_ADMIN_PASSWORD` before seeding, or replace the seed admin.
+- [ ] Use HTTPS. Keep `secure` cookies on (automatic when `NODE_ENV=production`).
+- [ ] Restrict `ALLOWED_ORIGINS` to your real domain(s).
+- [ ] Use a dedicated Atlas user with only the needed roles.
+- [ ] Optional, stricter CSP: add a nonce in `src/proxy.ts` and remove
+  `'unsafe-inline'` from `script-src` in `next.config.ts`. Next.js inline
+  bootstrap scripts currently require `'unsafe-inline'`.
+- [ ] Back up the database and review the audit log.
+
+### Change the seeded admin password
+
+There is no password-change screen in this version. To rotate the account:
+sign in, open **Admins**, create a new superadmin with the new password, sign in
+as that account, then delete the old one. The last superadmin cannot be deleted.
+
+---
+
+## Deploy: Vercel + MongoDB Atlas
+
+1. Create an Atlas cluster and database user (see above). Allow Vercel egress
+   (or `0.0.0.0/0` while testing).
+2. Push this repository to GitHub.
+3. In Vercel, **Add New → Project** and import the repository.
+4. Add every variable from `.env.example` in **Settings → Environment Variables**.
+   Use the Atlas URI and new secrets. Set `NEXT_PUBLIC_APP_URL` and
+   `ALLOWED_ORIGINS` to your production URL. Set `NODE_ENV=production`.
+5. Deploy. The build runs `next build`.
+6. Seed once from your machine, pointing at Atlas:
+
+   ```bash
+   MONGODB_URI="mongodb+srv://..." SEED_ADMIN_EMAIL="you@company.com" \
+   SEED_ADMIN_PASSWORD="a-long-password" HASH_SECRET="same-as-vercel" \
+   BCRYPT_SALT_ROUNDS=12 npm run seed:admin
+   ```
+
+   `HASH_SECRET` must match the deployed value, or the password hash will not verify.
+7. Sign in and create a second superadmin. Remove the seed account if you no
+   longer need it.
+
+Serverless notes: the MongoDB connection is cached per instance, and rate limit
+counters live in MongoDB with a TTL index, so limits work across instances.
+
+---
+
+## Troubleshooting
+
+**“Database is not available”** — MongoDB is not running or `MONGODB_URI` is
+wrong. Start `mongod` or check Atlas network access.
+
+**429 on the form or login** — the IP hit its window. Wait for `Retry-After`
+seconds, or raise `RATE_LIMIT_*` values.
+
+**Account locked** — 5 failed logins in a row. Wait 15 minutes
+(`LOGIN_LOCK_MINUTES`), or clear `lockUntil` in the `admins` collection.
+
+**Seed says the admin exists** — it skips existing emails by design.
+
+**CSV shows odd text in Excel** — keep the BOM. Do not strip the first bytes.
