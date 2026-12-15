@@ -40,6 +40,9 @@ const nextConfig: NextConfig = {
   experimental: {
     agentFeedback: true,
   },
+  // Docker and other self-hosted targets use the minimal server bundle
+  // (.next/standalone). Ignored by `next dev`.
+  output: "standalone",
   cacheComponents: true,
   partialPrefetching: true,
   poweredByHeader: false,

@@ -159,6 +159,9 @@ cam-crew-manager/
 ├── package.json
 ├── tsconfig.json
 ├── .env.example
+├── Dockerfile                # Multi-stage Next.js image (standalone output)
+├── nginx.conf                # Optional reverse proxy in front of the app
+├── .dockerignore
 ├── public/
 │   └── theme.js              # Blocking theme script (no flash)
 ├── scripts/
@@ -330,6 +333,110 @@ as that account, then delete the old one. The last superadmin cannot be deleted.
 
 Serverless notes: the MongoDB connection is cached per instance, and rate limit
 counters live in MongoDB with a TTL index, so limits work across instances.
+
+---
+
+## Deploy: Docker
+
+This is a Next.js server app, not a static site. The image builds with
+`output: "standalone"` (set in `next.config.ts`) and runs `node server.js` on
+the port from `PORT` (default 3000) as the non-root user `nextjs`. MongoDB
+stays outside the container.
+
+### Build
+
+```bash
+docker build -t cam-crew-manager \
+  --build-arg NEXT_PUBLIC_APP_URL=https://crew.example.com .
+```
+
+`NEXT_PUBLIC_APP_URL` is inlined into the client code at build time, so rebuild
+when your public URL changes. The build does not touch the database.
+
+### Run
+
+```bash
+docker run -d --name cam-crew -p 3000:3000 \
+  -e NODE_ENV=production \
+  -e MONGODB_URI="mongodb+srv://USER:PASSWORD@cluster0.xxxxx.mongodb.net/cam-crew" \
+  -e JWT_SECRET="<48+ random chars>" \
+  -e HASH_SECRET="<48+ random chars>" \
+  -e NEXT_PUBLIC_APP_URL="https://crew.example.com" \
+  -e ALLOWED_ORIGINS="https://crew.example.com" \
+  -e COOKIE_NAME=admin_token \
+  cam-crew-manager
+```
+
+Or put the same variables in `.env.production` (git-ignored) and use
+`--env-file .env.production` instead of the `-e` flags.
+
+### Change the port
+
+Set `PORT` in the env file. The container listens on that port, and the health
+check follows it.
+
+```bash
+# .env.production
+PORT=8080
+
+docker run -d --name cam-crew -p 8080:8080 \
+  --env-file .env.production cam-crew-manager
+```
+
+The `-p` mapping is `HOST_PORT:CONTAINER_PORT`. The container port must equal
+`PORT` in the env file. The host port can be any free port, for example
+`-p 80:8080`. Also update `NEXT_PUBLIC_APP_URL` and `ALLOWED_ORIGINS` to the
+new port, and `NEXT_PUBLIC_APP_URL` needs a rebuild. If you use `nginx.conf`,
+pass the same value with `-e PORT=...` to the nginx container (see below).
+
+Seed the first superadmin once, from your machine, against the same database:
+
+```bash
+MONGODB_URI="mongodb+srv://..." SEED_ADMIN_EMAIL="you@company.com" \
+SEED_ADMIN_PASSWORD="a-long-password" HASH_SECRET="<same as the container>" \
+npm run seed:admin
+```
+
+Notes:
+
+- The image contains no `.env.local`. Every secret comes from the run time
+  environment, and `HASH_SECRET` must equal the value used when seeding.
+- In production the admin cookie is `secure`, so put HTTPS in front of the
+  container (nginx below, or your platform load balancer).
+- A health check requests `/` every 30 seconds.
+- `PORT` comes from the run time env; `EXPOSE` uses the build default
+  (`--build-arg PORT=...` to change it). The `-p` container port must match
+  `PORT`. Do not change `HOSTNAME` unless your platform needs it.
+
+### Optional: nginx in front
+
+`nginx.conf` is a reverse proxy, not a static file server. It forwards
+`X-Forwarded-For` (rate limits and audit logs use the first address), caches
+`/_next/static/` for a year and supports WebSocket upgrades.
+
+`nginx.conf` uses `${PORT}`, the same value as `PORT` in the app env file.
+nginx does not read env vars by itself, so mount the file as a template in
+`/etc/nginx/templates/` and pass `-e PORT=...`. The nginx image fills the value
+at container start.
+
+```bash
+docker network create cam-crew
+docker run -d --name app --network cam-crew \
+  --env-file .env.production cam-crew-manager
+docker run -d --name proxy --network cam-crew -p 80:80 \
+  -e PORT=3000 \
+  -v "$PWD/nginx.conf:/etc/nginx/templates/default.conf.template:ro" \
+  nginx:alpine
+```
+
+Set the same port in all three places: `PORT` in the app env file, `-e PORT=...`
+on the nginx container, and the `upstream` block (filled from `${PORT}`). Do not
+skip `-e PORT=...`: if the value is empty, nginx fails to start. The app
+service must be named `app` in that network, or change the `upstream` block.
+Add your TLS `listen 443 ssl` block to `nginx.conf` if nginx terminates HTTPS.
+Keep the CSP in `next.config.ts` only: nginx must not add a second
+`Content-Security-Policy` header, or the browser combines both policies and the
+page can break.
 
 ---
 
