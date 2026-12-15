@@ -18,12 +18,17 @@
 # ---- 1. Dependencies -------------------------------------------------
 FROM node:22-bookworm-slim AS deps
 WORKDIR /app
-ENV NEXT_TELEMETRY_DISABLED=1
+
+# Hosts like Coolify can pass NODE_ENV=production as a build env. That makes
+# npm skip devDependencies, but the build needs them (@tailwindcss/turbopack,
+# typescript). Force development and --include=dev here.
+ENV NODE_ENV=development \
+    NEXT_TELEMETRY_DISABLED=1
 
 # package-lock.json contains the linux optional binaries (lightningcss,
 # tailwind turbopack), so `npm ci` installs the right native packages.
 COPY package.json package-lock.json ./
-RUN npm ci --no-audit --no-fund
+RUN npm ci --include=dev --no-audit --no-fund
 
 # ---- 2. Build --------------------------------------------------------
 FROM node:22-bookworm-slim AS build
