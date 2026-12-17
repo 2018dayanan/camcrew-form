@@ -8,6 +8,12 @@ Zod and JWT cookies.
 
 ---
 
+## Demo
+
+Try the live demo: <https://camcrew.eonpulsetech.com/>
+
+---
+
 ## Features
 
 **Public form (`/`)**

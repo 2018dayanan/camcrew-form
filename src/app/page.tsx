@@ -70,8 +70,19 @@ export default function HomePage() {
         </section>
       </main>
 
-      <footer className="border-t border-zinc-200 py-6 text-center text-xs text-zinc-500 dark:border-zinc-800 dark:text-zinc-400">
-        © Cam Crew. Your data is stored only to review your application.
+      <footer className="border-t border-zinc-200 px-4 py-6 text-center text-xs text-zinc-500 dark:border-zinc-800 dark:text-zinc-400">
+        <p>© Cam Crew. Your data is stored only to review your application.</p>
+        <p className="mt-2">
+          Developed by{" "}
+          <a
+            href="https://eonpulsetech.com/"
+            target="_blank"
+            rel="noreferrer noopener"
+            className="font-medium text-zinc-700 underline underline-offset-2 hover:text-zinc-950 dark:text-zinc-300 dark:hover:text-white"
+          >
+            EonpulseTech
+          </a>
+        </p>
       </footer>
     </div>
   );
