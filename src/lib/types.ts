@@ -23,6 +23,12 @@ export interface CrewUser {
   status: string;
   adminNotes: string;
   consent: boolean;
+
+  // Casting submission fields.
+  segment: string | null;
+  scriptId: string | null;
+  videoPublicLink: string | null;
+
   createdAt: string;
   updatedAt: string;
 }

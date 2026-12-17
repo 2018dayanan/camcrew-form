@@ -5,6 +5,7 @@ import {
   SPECIALTIES,
   STATUSES,
 } from "@/lib/constants";
+import { MOODS } from "@/lib/casting";
 
 const emailField = z
   .email("Enter a valid email address")
@@ -47,6 +48,27 @@ const consentField = z
   .boolean()
   .refine((value) => value === true, "You must agree to have your data stored");
 
+const driveLinkField = z
+  .string()
+  .trim()
+  .max(500, "Video link is too long")
+  .refine((value) => {
+    if (value === "") return true;
+    try {
+      const url = new URL(value);
+      const host = url.host.toLowerCase();
+      const path = url.pathname.toLowerCase();
+      return (
+        (url.protocol === "http:" || url.protocol === "https:") &&
+        (host.includes("drive.google.com") ||
+          path.includes("/file/d/") ||
+          host.includes("googleusercontent.com"))
+    );
+    } catch {
+      return false;
+    }
+  }, "Enter a valid Google Drive video link");
+
 /** Form schema used by react-hook-form on the client. */
 export const userFormSchema = z.object({
   name: z
@@ -79,6 +101,15 @@ export const userFormSchema = z.object({
   portfolioUrl: portfolioField,
   availability: z.enum(AVAILABILITIES, "Choose your availability"),
   consent: consentField,
+
+  // Casting submission: one chosen mood + one chosen script + one Google Drive public video link.
+  segment: z.enum(MOODS, "Choose a mood category").optional(),
+  scriptId: z
+    .string("Choose a script")
+    .trim()
+    .min(1, "Choose a script")
+    .max(60, "Script id is too long"),
+  videoPublicLink: driveLinkField,
 });
 
 export type UserFormValues = z.infer<typeof userFormSchema>;

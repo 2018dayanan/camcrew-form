@@ -1,4 +1,5 @@
 import type { IUser } from "@/models/User";
+import type { Mood } from "@/lib/casting";
 
 interface UserRow {
   _id: unknown;
@@ -17,6 +18,11 @@ interface UserRow {
   status: string;
   adminNotes?: string | null;
   consent: boolean;
+
+  segment?: string | null;
+  scriptId?: string | null;
+  videoPublicLink?: string | null;
+
   createdAt: Date | string;
   updatedAt: Date | string;
 }
@@ -38,6 +44,11 @@ export interface UserDTO {
   status: string;
   adminNotes: string;
   consent: boolean;
+
+  segment: Mood | null;
+  scriptId: string | null;
+  videoPublicLink: string | null;
+
   createdAt: string;
   updatedAt: string;
 }
@@ -60,6 +71,11 @@ export function serializeUser(user: UserRow): UserDTO {
     status: user.status,
     adminNotes: user.adminNotes ?? "",
     consent: user.consent,
+
+    segment: (user.segment && (user.segment as Mood)) || null,
+    scriptId: user.scriptId ?? null,
+    videoPublicLink: user.videoPublicLink ?? null,
+
     createdAt: new Date(user.createdAt).toISOString(),
     updatedAt: new Date(user.updatedAt).toISOString(),
   };

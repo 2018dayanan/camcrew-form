@@ -10,6 +10,10 @@ import {
   SPECIALTIES,
   STATUSES,
 } from "@/lib/constants";
+import {
+  MOODS,
+  type Mood,
+} from "@/lib/casting";
 import type { CrewUser } from "@/lib/types";
 import { userFormSchema } from "@/lib/validators";
 import {
@@ -38,6 +42,13 @@ function enumOrDefault<T extends readonly string[]>(
     : fallback) as T[number];
 }
 
+function moodOrDefault(
+  value: string | null | undefined,
+  fallback: Mood,
+): Mood {
+  return (value && MOODS.includes(value as Mood) ? (value as Mood) : fallback);
+}
+
 function buildDefaults(user?: CrewUser): AdminFormValues {
   return {
     name: user?.name ?? "",
@@ -59,6 +70,11 @@ function buildDefaults(user?: CrewUser): AdminFormValues {
     consent: true,
     status: enumOrDefault(STATUSES, user?.status, "new"),
     adminNotes: user?.adminNotes ?? "",
+
+    // Admin form does not use the casting pages, but the schema now requires these keys.
+    segment: moodOrDefault(user?.segment, "happy"),
+    scriptId: user?.scriptId ?? "",
+    videoPublicLink: user?.videoPublicLink ?? "",
   };
 }
 

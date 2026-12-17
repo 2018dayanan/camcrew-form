@@ -1,6 +1,8 @@
 import Link from "next/link";
+import Image from "next/image";
 import { PublicForm } from "@/components/PublicForm";
 import { ThemeToggle } from "@/components/ThemeToggle";
+import { LOGO_PATH } from "@/lib/brand";
 
 export default function HomePage() {
   return (
@@ -8,22 +10,17 @@ export default function HomePage() {
       <header className="border-b border-zinc-200 bg-white/80 backdrop-blur dark:border-zinc-800 dark:bg-zinc-950/70">
         <div className="mx-auto flex w-full max-w-5xl items-center justify-between px-4 py-3 sm:px-6">
           <Link href="/" className="flex items-center gap-2 font-semibold">
-            <span
-              aria-hidden="true"
-              className="flex h-8 w-8 items-center justify-center rounded-lg bg-zinc-900 text-sm text-white dark:bg-zinc-50 dark:text-zinc-900"
-            >
-              CC
-            </span>
+            <Image src={LOGO_PATH} alt="Cam Crew" width={36} height={36} priority />
             <span>Cam Crew</span>
           </Link>
           <div className="flex items-center gap-2">
             <ThemeToggle />
-            <Link
+            {/* <Link
               href="/admin/login"
               className="rounded-lg border border-zinc-300 px-3 py-1.5 text-sm font-medium transition hover:bg-zinc-50 dark:border-zinc-700 dark:hover:bg-zinc-800"
             >
               Admin
-            </Link>
+            </Link> */}
           </div>
         </div>
       </header>

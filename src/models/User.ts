@@ -9,6 +9,7 @@ import {
   type Specialty,
   type UserStatus,
 } from "@/lib/constants";
+import { MOODS, type Mood } from "@/lib/casting";
 
 export interface IUser {
   name: string;
@@ -26,6 +27,12 @@ export interface IUser {
   status: UserStatus;
   adminNotes?: string;
   consent: boolean;
+
+  // Casting submission: one mood + one chosen script + one Google Drive public video link.
+  segment?: Mood;
+  scriptId?: string;
+  videoPublicLink?: string;
+
   createdAt: Date;
   updatedAt: Date;
 }
@@ -54,6 +61,10 @@ const UserSchema = new Schema<IUser>(
     status: { type: String, enum: STATUSES, default: "new" },
     adminNotes: { type: String, trim: true, maxlength: 2000 },
     consent: { type: Boolean, required: true },
+
+    segment: { type: String, enum: MOODS },
+    scriptId: { type: String, trim: true, maxlength: 60 },
+    videoPublicLink: { type: String, trim: true, maxlength: 500 },
   },
   { timestamps: true },
 );

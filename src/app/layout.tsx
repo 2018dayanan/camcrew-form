@@ -2,6 +2,7 @@ import type { Metadata, Viewport } from "next";
 import Script from "next/script";
 import "./globals.css";
 import { Providers } from "@/components/Providers";
+import { LOGO_PATH } from "@/lib/brand";
 
 export const metadata: Metadata = {
   title: {
@@ -10,6 +11,7 @@ export const metadata: Metadata = {
   },
   description:
     "Apply to join our camera crew. Camera operators, videographers, drone pilots and editors welcome.",
+  icons: { icon: LOGO_PATH, shortcut: LOGO_PATH, apple: LOGO_PATH },
   robots: { index: true, follow: true },
 };
 

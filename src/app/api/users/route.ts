@@ -88,6 +88,9 @@ export async function POST(req: NextRequest) {
       consent: true,
       status: admin && "status" in data ? (data.status ?? "new") : "new",
       adminNotes: admin && "adminNotes" in data ? data.adminNotes : undefined,
+      segment: data.segment,
+      scriptId: data.scriptId,
+      videoPublicLink: data.videoPublicLink,
     });
 
     if (admin) {

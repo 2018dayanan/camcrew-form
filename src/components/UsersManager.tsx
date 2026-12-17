@@ -4,6 +4,7 @@ import { useCallback, useEffect, useMemo, useState } from "react";
 import { useRouter } from "next/navigation";
 import toast from "react-hot-toast";
 import { GENDERS, SPECIALTIES, STATUSES } from "@/lib/constants";
+import { HUMANIZED_MOODS, MOODS, type Mood, scriptTitleForId } from "@/lib/casting";
 import type { CrewUser } from "@/lib/types";
 import { Modal } from "@/components/Modal";
 import { UserForm } from "@/components/UserForm";
@@ -28,6 +29,29 @@ type ModalState =
   | null;
 
 const PAGE_SIZE = 20;
+
+function castingSelection(user: CrewUser) {
+  const mood = user.segment && MOODS.includes(user.segment as Mood)
+    ? HUMANIZED_MOODS[user.segment as Mood]
+    : user.segment || "Not given";
+  const script = user.scriptId ? scriptTitleForId(user.scriptId as Parameters<typeof scriptTitleForId>[0]) : "Not given";
+  return { mood, script };
+}
+
+function formatCreatedDate(value: string) {
+  const date = new Date(value);
+  return {
+    date: new Intl.DateTimeFormat(undefined, {
+      month: "short",
+      day: "numeric",
+      year: "numeric",
+    }).format(date),
+    time: new Intl.DateTimeFormat(undefined, {
+      hour: "numeric",
+      minute: "2-digit",
+    }).format(date),
+  };
+}
 
 interface UsersResponse {
   users: CrewUser[];
@@ -417,7 +441,7 @@ export function UsersManager() {
       ) : null}
 
       <div className="overflow-x-auto rounded-xl border border-zinc-200 bg-white dark:border-zinc-800 dark:bg-zinc-900/60">
-        <table className="w-full min-w-[1050px] border-collapse text-left text-sm">
+        <table className="w-full min-w-[1250px] border-collapse text-left text-sm">
           <thead className="bg-zinc-50 text-xs uppercase tracking-wide text-zinc-500 dark:bg-zinc-900 dark:text-zinc-400">
             <tr>
               <th scope="col" className="w-10 px-3 py-3">
@@ -436,6 +460,8 @@ export function UsersManager() {
               <th scope="col" className="px-3 py-3">Specialty</th>
               <th scope="col" className="px-3 py-3">Age</th>
               <th scope="col" className="px-3 py-3">Gender</th>
+              <th scope="col" className="px-3 py-3">Mood</th>
+              <th scope="col" className="px-3 py-3">Script</th>
               <th scope="col" className="px-3 py-3">Status</th>
               <th scope="col" className="px-3 py-3">Created</th>
               <th scope="col" className="px-3 py-3 text-right">Actions</th>
@@ -449,7 +475,7 @@ export function UsersManager() {
                   key={`skeleton-${index}`}
                   className="border-t border-zinc-200 dark:border-zinc-800"
                 >
-                  {Array.from({ length: 11 }).map((__, cell) => (
+                  {Array.from({ length: 13 }).map((__, cell) => (
                     <td key={cell} className="px-3 py-3">
                       <div className="skeleton h-4 w-full rounded bg-zinc-200 dark:bg-zinc-800" />
                     </td>
@@ -458,7 +484,7 @@ export function UsersManager() {
               ))
             ) : users.length === 0 ? (
               <tr>
-                <td colSpan={11} className="px-4 py-16 text-center">
+                <td colSpan={13} className="px-4 py-16 text-center">
                   <p className="text-sm font-medium">No users found</p>
                   <p className="mt-1 text-sm text-zinc-500 dark:text-zinc-400">
                     {hasFilters
@@ -509,6 +535,8 @@ export function UsersManager() {
                   <td className="px-3 py-3">{humanize(user.specialty)}</td>
                   <td className="px-3 py-3 tabular-nums">{user.age}</td>
                   <td className="px-3 py-3">{humanize(user.gender)}</td>
+                  <td className="px-3 py-3">{castingSelection(user).mood}</td>
+                  <td className="max-w-52 px-3 py-3">{castingSelection(user).script}</td>
                   <td className="px-3 py-3">
                     <label className="sr-only" htmlFor={`status-${user.id}`}>
                       Status for {user.name}
@@ -531,8 +559,19 @@ export function UsersManager() {
                       ))}
                     </select>
                   </td>
-                  <td className="px-3 py-3 whitespace-nowrap text-zinc-600 dark:text-zinc-400">
-                    {formatDate(user.createdAt)}
+                  <td className="px-3 py-3 whitespace-nowrap">
+                    <time
+                      dateTime={user.createdAt}
+                      title={formatDate(user.createdAt)}
+                      className="inline-flex flex-col rounded-lg border border-zinc-200 bg-zinc-50 px-2.5 py-1.5 dark:border-zinc-700 dark:bg-zinc-800/70"
+                    >
+                      <span className="text-xs font-semibold text-zinc-800 dark:text-zinc-100">
+                        {formatCreatedDate(user.createdAt).date}
+                      </span>
+                      <span className="text-[11px] text-zinc-500 dark:text-zinc-400">
+                        {formatCreatedDate(user.createdAt).time}
+                      </span>
+                    </time>
                   </td>
                   <td className="px-3 py-3">
                     <div className="flex justify-end gap-2 whitespace-nowrap">
@@ -644,6 +683,8 @@ export function UsersManager() {
                 ["Phone", modal.user.phone],
                 ["City", modal.user.city],
                 ["Gender", humanize(modal.user.gender)],
+                ["Mood", castingSelection(modal.user).mood],
+                ["Selected script", castingSelection(modal.user).script],
                 ["Age", String(modal.user.age)],
                 ["Specialty", humanize(modal.user.specialty)],
                 [
@@ -664,7 +705,26 @@ export function UsersManager() {
                   <dd className="mt-0.5 break-words">{value}</dd>
                 </div>
               ))}
+
             </dl>
+
+            <div>
+              <p className="text-xs uppercase tracking-wide text-zinc-500 dark:text-zinc-400">
+                Google Drive video
+              </p>
+              {modal.user.videoPublicLink ? (
+                <a
+                  href={modal.user.videoPublicLink}
+                  target="_blank"
+                  rel="noreferrer noopener"
+                  className="mt-1 block break-all text-sm text-blue-600 underline dark:text-blue-400"
+                >
+                  Open submitted video
+                </a>
+              ) : (
+                <p className="mt-1 text-sm">Not given</p>
+              )}
+            </div>
 
             <div>
               <p className="text-xs uppercase tracking-wide text-zinc-500 dark:text-zinc-400">
