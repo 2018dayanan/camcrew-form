@@ -75,18 +75,16 @@ function ScriptCard({
     <button
       type="button"
       onClick={onSelect}
-      className={`${cardClass} w-full text-left transition-colors ${
-        selected
+      className={`${cardClass} w-full text-left transition-colors ${selected
           ? "border-emerald-600 bg-emerald-50 dark:border-emerald-500 dark:bg-emerald-950/40"
           : "hover:border-zinc-400 dark:hover:border-zinc-600"
-      }`}
+        }`}
       aria-pressed={selected}
     >
-      <div className={`rounded border p-4 ${
-        selected
+      <div className={`rounded border p-4 ${selected
           ? "border-zinc-300 bg-zinc-100 dark:border-zinc-700 dark:bg-zinc-800"
           : "border-zinc-200 bg-white dark:border-zinc-800 dark:bg-zinc-950"
-      }`}>
+        }`}>
         <div className="flex items-start justify-between gap-3">
           <div>
             <p className="text-sm font-semibold">{script.title}</p>
@@ -95,11 +93,10 @@ function ScriptCard({
             </p>
           </div>
           <span
-            className={`shrink-0 rounded text-xs font-medium ${
-              selected
+            className={`shrink-0 rounded text-xs font-medium ${selected
                 ? "bg-emerald-600 text-white"
                 : "bg-zinc-100 text-zinc-600 dark:bg-zinc-800 dark:text-zinc-400"
-            }`}
+              }`}
           >
             {selected ? "Selected" : "Select"}
           </span>
@@ -233,8 +230,9 @@ export function PublicForm() {
           aria-label="Choose mood and script"
         >
           <p className="text-sm leading-relaxed text-zinc-600 dark:text-zinc-400">
-            Please select one mood category, then one script from that
-category. You will record and submit only one short video for that script.
+            <p className="text-sm leading-relaxed text-zinc-600 dark:text-zinc-400">
+              Please select one mood category, then one script from that category. You will record and submit only one short video for that script. Selecting a category is mandatory to proceed.
+            </p>
           </p>
 
           <fieldset className="mt-5">
@@ -245,18 +243,16 @@ category. You will record and submit only one short video for that script.
                   key={mood}
                   type="button"
                   onClick={() => chooseMood(mood)}
-                  className={`${cardClass} w-full text-left transition-colors ${
-                    selectedMood === mood
+                  className={`${cardClass} w-full text-left transition-colors ${selectedMood === mood
                       ? "border-emerald-600 bg-emerald-50 dark:border-emerald-500 dark:bg-emerald-950/40"
                       : "hover:border-zinc-400 dark:hover:border-zinc-600"
-                  }`}
+                    }`}
                   aria-pressed={selectedMood === mood}
                 >
-                  <div className={`rounded border p-4 ${
-                    selectedMood === mood
+                  <div className={`rounded border p-4 ${selectedMood === mood
                       ? "border-zinc-300 bg-zinc-100 dark:border-zinc-700 dark:bg-zinc-800"
                       : "border-zinc-200 bg-white dark:border-zinc-800 dark:bg-zinc-950"
-                  }`}>
+                    }`}>
                     <p className="text-sm font-semibold">{HUMANIZED_MOODS[mood]}</p>
                     <p className="mt-1 text-xs text-zinc-600 dark:text-zinc-400">{MOOD_DESCRIPTIONS[mood]}</p>
                   </div>
@@ -270,7 +266,7 @@ category. You will record and submit only one short video for that script.
               <p className={labelClass}>Choose one script <span className="text-red-500">*</span></p>
               <p className="mt-1 text-xs text-zinc-500 dark:text-zinc-400">
                 Select only one script to perform. You will record and submit one video for
-this script.
+                this script.
               </p>
               <div className="mt-3 grid gap-4 sm:grid-cols-2">
                 {scriptsForMood(selectedMood).map((script) => (
@@ -594,11 +590,11 @@ this script.
               <strong>Google Drive video link</strong>
               <br />
               Upload your video to Google Drive, then make the link public. Share it with
-“Anyone with the link”.
+              “Anyone with the link”.
             </p>
             <p className="mt-2 text-sm leading-relaxed text-amber-800 dark:text-amber-200">
               Please test the link in a private or incognito window before submitting. If the
-video does not play there, we may not be able to view it.
+              video does not play there, we may not be able to view it.
             </p>
           </div>
 
